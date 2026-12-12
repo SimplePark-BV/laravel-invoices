@@ -54,4 +54,20 @@
         <td class="invoice__totals-value invoice__totals-value--total document__amount">{{ $format->money($totals->getTotalCents()) }}</td>
         <td></td>
     </tr>
+    {{-- what was paid already, such as from a prepaid balance, and what is left to pay --}}
+    @if($invoice->getPayments()->isNotEmpty())
+        @foreach($invoice->getPayments() as $payment)
+            <tr>
+                <td colspan="3" class="invoice__totals-label">{{ $payment->getLabel() }}</td>
+                <td class="invoice__totals-value document__amount">{{ $format->money(-($payment->getAmountCents() ?? 0)) }}</td>
+                <td></td>
+            </tr>
+        @endforeach
+        <tr>
+            <td colspan="2"></td>
+            <td class="invoice__totals-label invoice__totals-label--total">{{ __('invoices::invoice.amount_due') }}</td>
+            <td class="invoice__totals-value invoice__totals-value--total document__amount">{{ $format->money($invoice->getAmountDueCents()) }}</td>
+            <td></td>
+        </tr>
+    @endif
 </table>

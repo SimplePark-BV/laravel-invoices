@@ -11,6 +11,7 @@ return [
     'tax' => 'Btw',
     'subtotal' => 'Subtotaal excl. btw',
     'tax_percentage' => ':percentage% btw over :amount',
+    'amount_due' => 'Te betalen',
     'invoice_date' => 'Factuurdatum:',
     'due_date' => 'Vervaldatum:',
     'registration_number' => 'KvK:',
