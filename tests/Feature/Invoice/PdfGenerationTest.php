@@ -124,6 +124,36 @@ final class PdfGenerationTest extends TestCase
     }
 
     #[Test]
+    public function the_payments_and_the_amount_due_are_shown_below_the_total(): void
+    {
+        // arrange
+        $invoice = $this->createFullInvoice(['payments' => [['label' => 'Bedrag verrekend met je tegoed', 'amount' => 49.89]]]);
+
+        // act
+        $html = $invoice->toHtml();
+
+        // assert
+        $this->assertStringContainsString('Bedrag verrekend met je tegoed', $html);
+        $this->assertStringContainsString("€\u{00A0}-49,89", $html);
+        $this->assertStringContainsString('Te betalen', $html);
+        $this->assertStringContainsString("€\u{00A0}0,00", $html);
+        $this->assertStringContainsString('Je hoeft voor deze factuur niets te betalen', $html);
+    }
+
+    #[Test]
+    public function an_invoice_without_payments_shows_no_amount_due(): void
+    {
+        // arrange
+        $invoice = $this->createFullInvoice();
+
+        // act
+        $html = $invoice->toHtml();
+
+        // assert
+        $this->assertStringNotContainsString('Te betalen', $html);
+    }
+
+    #[Test]
     public function a_credit_invoice_is_titled_as_one(): void
     {
         // arrange

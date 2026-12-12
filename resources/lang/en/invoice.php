@@ -11,6 +11,7 @@ return [
     'tax' => 'VAT',
     'subtotal' => 'Subtotal excl. VAT',
     'tax_percentage' => ':percentage% VAT on :amount',
+    'amount_due' => 'Amount due',
     'invoice_date' => 'Invoice date:',
     'due_date' => 'Due date:',
     'registration_number' => 'CoC:',

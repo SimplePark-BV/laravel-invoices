@@ -11,6 +11,7 @@ use SimpleParkBv\Invoices\Enums\PaymentMethod;
 use SimpleParkBv\Invoices\Exceptions\InvalidInvoiceException;
 use SimpleParkBv\Invoices\Services\TaxCalculator;
 use SimpleParkBv\Invoices\Support\Dates;
+use SimpleParkBv\Invoices\Support\Money;
 use SimpleParkBv\Invoices\Support\Settings;
 use SimpleParkBv\Invoices\Support\Text;
 
@@ -39,6 +40,11 @@ final class Invoice extends Document
     private PaymentMethod $paymentMethod = PaymentMethod::BankTransfer;
 
     private bool $paid = false;
+
+    /**
+     * @var list<\SimpleParkBv\Invoices\Models\InvoicePayment>
+     */
+    private array $payments = [];
 
     private ?string $footerMessage = null;
 
@@ -261,8 +267,70 @@ final class Invoice extends Document
     }
 
     /**
+     * Set what was paid of the invoice already, replacing the current payments. Each is shown below the total, which it
+     * takes off the amount due, see {@see self::getAmountDueCents()}.
+     *
+     * @param  iterable<\SimpleParkBv\Invoices\Models\InvoicePayment|array<string, mixed>>  $payments
+     * @return $this
+     */
+    public function payments(iterable $payments): static
+    {
+        // convert every payment before replacing, so an invalid payment leaves the current ones as they are
+        $converted = [];
+
+        foreach ($payments as $payment) {
+            $converted[] = self::toPayment($payment);
+        }
+
+        $this->payments = $converted;
+
+        return $this;
+    }
+
+    /**
+     * Add what was paid of the invoice already, such as an amount settled from a prepaid balance, from an
+     * InvoicePayment or an array of payment fields. It is shown below the total, which it takes off the amount due.
+     *
+     * @param  \SimpleParkBv\Invoices\Models\InvoicePayment|array<string, mixed>  $payment
+     * @return $this
+     */
+    public function addPayment(InvoicePayment|array $payment): static
+    {
+        $this->payments[] = self::toPayment($payment);
+
+        return $this;
+    }
+
+    /**
+     * @return \Illuminate\Support\Collection<int, \SimpleParkBv\Invoices\Models\InvoicePayment>
+     */
+    public function getPayments(): Collection
+    {
+        return collect($this->payments);
+    }
+
+    /**
+     * Get what is left to pay, in cents: the total minus the payments. The total itself without payments, and negative
+     * on a credit invoice.
+     */
+    public function getAmountDueCents(): int
+    {
+        $paidCents = array_sum(array_map(static fn (InvoicePayment $payment): int => $payment->getAmountCents() ?? 0, $this->payments));
+
+        return $this->getTotals()->getTotalCents() - $paidCents;
+    }
+
+    /**
+     * Get what is left to pay: the total minus the payments.
+     */
+    public function getAmountDue(): float
+    {
+        return Money::toFloat($this->getAmountDueCents());
+    }
+
+    /**
      * Set a custom footer text for issued invoices, instead of the payment text. It is shown as plain text,
-     * with :amount, :date (the due date) and :number replaced.
+     * with :amount (the amount due), :date (the due date) and :number replaced.
      *
      * @return $this
      */
@@ -312,11 +380,11 @@ final class Invoice extends Document
     }
 
     /**
-     * Check if the buyer still has to pay: the invoice is issued, not paid, and its total is positive.
+     * Check if the buyer still has to pay: the invoice is issued, not paid, and its amount due is positive.
      */
     public function isPaymentDue(): bool
     {
-        return $this->isIssued() && ! $this->paid && $this->getTotals()->getTotalCents() > 0;
+        return $this->isIssued() && ! $this->paid && $this->getAmountDueCents() > 0;
     }
 
     /**
@@ -331,9 +399,10 @@ final class Invoice extends Document
      * Get the footer text as HTML, in the document language.
      *
      * The text depends on the state of the invoice: a concept, a custom text, nothing to pay, a credit
-     * invoice (refunded or not), paid, paid by direct debit, or else a request to pay by bank transfer. The
-     * texts from the translations may contain HTML; custom texts are escaped. The placeholders are replaced
-     * by the amount, the due date and the number.
+     * invoice (refunded or not), paid, paid by direct debit, or else a request to pay by bank transfer. It
+     * goes by the amount due, so an invoice its payments cover in full has nothing to pay. The texts from the
+     * translations may contain HTML; custom texts are escaped. The placeholders are replaced by the amount
+     * due, the due date and the number.
      */
     public function getFooterMessage(): string
     {
@@ -343,19 +412,19 @@ final class Invoice extends Document
                 : $this->translate('invoice.concept_message');
         }
 
-        $totalCents = $this->getTotals()->getTotalCents();
+        $dueCents = $this->getAmountDueCents();
 
         $message = match (true) {
             $this->footerMessage !== null => e($this->footerMessage),
-            $totalCents === 0 => $this->translate('invoice.nothing_due'),
-            $totalCents < 0 => $this->translate($this->paid ? 'invoice.credit_paid' : 'invoice.credit_transfer_request'),
+            $dueCents === 0 => $this->translate('invoice.nothing_due'),
+            $dueCents < 0 => $this->translate($this->paid ? 'invoice.credit_paid' : 'invoice.credit_transfer_request'),
             $this->paid => $this->translate('invoice.paid'),
             $this->paymentMethod === PaymentMethod::DirectDebit => $this->translate('invoice.direct_debit'),
             default => $this->translate('invoice.payment_request'),
         };
 
-        // the default texts speak of an amount to pay or to refund, a custom text gets the total as it is
-        $amountCents = $this->footerMessage === null ? abs($totalCents) : $totalCents;
+        // the default texts speak of an amount to pay or to refund, a custom text gets the amount due as it is
+        $amountCents = $this->footerMessage === null ? abs($dueCents) : $dueCents;
 
         return str_replace(
             [':amount', ':date', ':number'],
@@ -423,6 +492,7 @@ final class Invoice extends Document
             'payment_terms_days' => $this->paymentTermsDays,
             'payment_method' => $this->paymentMethod->value,
             'paid' => $this->paid,
+            'payments' => array_map(static fn (InvoicePayment $payment): array => $payment->toArray(), $this->payments),
             'footer_message' => $this->footerMessage,
             'concept_footer_message' => $this->conceptFooterMessage,
         ];
@@ -467,6 +537,22 @@ final class Invoice extends Document
         foreach ($this->items as $index => $item) {
             $item->validate($index);
         }
+
+        foreach ($this->payments as $index => $payment) {
+            $payment->validate($index);
+        }
+
+        $totalCents = $this->getTotals()->getTotalCents();
+        $paidCents = $totalCents - $this->getAmountDueCents();
+
+        // the payments pay the invoice, so they never pay more than its total, nor the other way
+        if ($paidCents * $totalCents < 0 || abs($paidCents) > abs($totalCents)) {
+            throw new InvalidInvoiceException(sprintf(
+                'The payments of an invoice add up to %s, more than its total of %s or with another sign',
+                $this->getFormatter()->money($paidCents),
+                $this->getFormatter()->money($totalCents),
+            ));
+        }
     }
 
     /**
@@ -484,6 +570,7 @@ final class Invoice extends Document
             'payment_terms_days' => 'paymentTermsDays',
             'payment_method' => 'paymentMethod',
             'paid' => 'paid',
+            'payments' => 'payments',
             'footer_message' => 'footerMessage',
             'concept_footer_message' => 'conceptFooterMessage',
         ];
@@ -503,5 +590,13 @@ final class Invoice extends Document
     private static function toItem(InvoiceItem|array $item): InvoiceItem
     {
         return is_array($item) ? InvoiceItem::make($item) : $item;
+    }
+
+    /**
+     * @param  \SimpleParkBv\Invoices\Models\InvoicePayment|array<string, mixed>  $payment
+     */
+    private static function toPayment(InvoicePayment|array $payment): InvoicePayment
+    {
+        return is_array($payment) ? InvoicePayment::make($payment) : $payment;
     }
 }

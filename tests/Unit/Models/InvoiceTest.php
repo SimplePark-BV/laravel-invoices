@@ -291,6 +291,60 @@ final class InvoiceTest extends TestCase
         $this->assertSame([true, false, false], [$zero->isIssued(), $zero->isCredit(), $zero->isPaymentDue()]);
     }
 
+    #[Test]
+    public function the_amount_due_is_the_total_minus_the_payments(): void
+    {
+        // arrange
+        $invoice = $this->createInvoice(['date' => '2026-10-11', 'payments' => [['label' => 'Balance', 'amount' => 4]]]);
+
+        // act
+        $invoice->addPayment(['label' => 'Voucher', 'amount' => 1.50]);
+
+        // assert
+        $this->assertSame(450, $invoice->getAmountDueCents());
+        $this->assertSame(4.5, $invoice->getAmountDue());
+        $this->assertSame(['Balance', 'Voucher'], $invoice->getPayments()->map->getLabel()->all());
+        $this->assertTrue($invoice->isPaymentDue());
+    }
+
+    #[Test]
+    public function without_payments_the_amount_due_is_the_total(): void
+    {
+        // arrange
+        $invoice = $this->createInvoice();
+
+        // act & assert
+        $this->assertSame(1000, $invoice->getAmountDueCents());
+        $this->assertTrue($invoice->getPayments()->isEmpty());
+    }
+
+    #[Test]
+    public function an_invoice_its_payments_cover_has_no_payment_due(): void
+    {
+        // arrange
+        $invoice = $this->createInvoice(['date' => '2026-10-11', 'payments' => [['label' => 'Balance', 'amount' => 10]]]);
+
+        // act & assert
+        $this->assertSame(0, $invoice->getAmountDueCents());
+        $this->assertFalse($invoice->isPaymentDue());
+    }
+
+    #[Test]
+    public function payments_replaces_the_payments_and_keeps_them_when_one_is_invalid(): void
+    {
+        // arrange
+        $invoice = $this->createInvoice(['payments' => [['label' => 'Balance', 'amount' => 4]]]);
+
+        // act
+        $this->assertThrows(
+            static fn () => $invoice->payments([['label' => 'Voucher', 'amount' => 1], ['label' => 'Gift', 'amount' => 'ten']]),
+            InvalidInvoiceException::class,
+        );
+
+        // assert
+        $this->assertSame(['Balance'], $invoice->getPayments()->map->getLabel()->all());
+    }
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -326,6 +380,9 @@ final class InvoiceTest extends TestCase
             'nothing due' => [[...$date, 'items' => [['title' => 'A', 'unit_price' => 0.30], ['title' => 'B', 'unit_price' => -0.10], ['title' => 'C', 'unit_price' => -0.20]]], 'Je hoeft voor deze factuur niets te betalen. Voor vragen kan je contact opnemen per e-mail.'],
             'custom' => [[...$date, 'footer_message' => 'Pay :amount before :date for :number & <thanks>'], "Pay €\u{00A0}10,00 before 10-11-2026 for 2026.0001 &amp; &lt;thanks&gt;"],
             'custom with a negative total keeps the sign' => [[...$date, 'footer_message' => 'Total :amount', 'items' => [['title' => 'Refund', 'unit_price' => -10]]], "Total €\u{00A0}-10,00"],
+            'settled in full by a payment' => [[...$date, 'paid' => true, 'payments' => [['label' => 'Balance', 'amount' => 10]]], 'Je hoeft voor deze factuur niets te betalen. Voor vragen kan je contact opnemen per e-mail.'],
+            'partly paid asks for the amount due' => [[...$date, 'payments' => [['label' => 'Balance', 'amount' => 4]]], "We verzoeken je vriendelijk het bovenstaande bedrag van €\u{00A0}6,00 voor 10-11-2026 te voldoen op onze bankrekening. Voor vragen kan je contact opnemen per e-mail."],
+            'custom gets the amount due' => [[...$date, 'footer_message' => 'Pay :amount', 'payments' => [['label' => 'Balance', 'amount' => 4]]], "Pay €\u{00A0}6,00"],
         ];
     }
 

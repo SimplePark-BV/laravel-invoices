@@ -57,6 +57,50 @@ final class ValidationTest extends TestCase
         $invoice->{$output}();
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    #[Test]
+    #[DataProvider('invalidPayments')]
+    public function payments_are_validated(array $data, string $message): void
+    {
+        // arrange
+        $invoice = $this->createInvoice($data);
+
+        // assert
+        $this->expectException(InvalidInvoiceException::class);
+        $this->expectExceptionMessage($message);
+
+        // act
+        $invoice->validate();
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string}>
+     */
+    public static function invalidPayments(): array
+    {
+        return [
+            'a payment without a label' => [['payments' => [['amount' => 1]]], 'Payment at index 0 must have a label'],
+            'more than the total' => [['payments' => [['label' => 'Balance', 'amount' => 6], ['label' => 'Voucher', 'amount' => 4.01]]], "The payments of an invoice add up to €\u{00A0}10,01, more than its total of €\u{00A0}10,00 or with another sign"],
+            'another sign than the total' => [['payments' => [['label' => 'Balance', 'amount' => -1]]], "The payments of an invoice add up to €\u{00A0}-1,00, more than its total of €\u{00A0}10,00 or with another sign"],
+            'a payment on a credit invoice of the other sign' => [['items' => [['title' => 'Refund', 'unit_price' => -10]], 'payments' => [['label' => 'Balance', 'amount' => 1]]], "The payments of an invoice add up to €\u{00A0}1,00, more than its total of €\u{00A0}-10,00 or with another sign"],
+        ];
+    }
+
+    #[Test]
+    public function payments_that_cover_the_total_are_valid(): void
+    {
+        // arrange
+        $invoice = $this->createInvoice(['payments' => [['label' => 'Balance', 'amount' => 6], ['label' => 'Voucher', 'amount' => 4]]]);
+
+        // act
+        $invoice->validate();
+
+        // assert
+        $this->assertSame(0, $invoice->getAmountDueCents());
+    }
+
     #[Test]
     public function changes_after_an_output_are_validated(): void
     {
