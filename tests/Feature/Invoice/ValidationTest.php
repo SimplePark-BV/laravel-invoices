@@ -82,9 +82,13 @@ final class ValidationTest extends TestCase
     {
         return [
             'a payment without a label' => [['payments' => [['amount' => 1]]], 'Payment at index 0 must have a label'],
-            'more than the total' => [['payments' => [['label' => 'Balance', 'amount' => 6], ['label' => 'Voucher', 'amount' => 4.01]]], "The payments of an invoice add up to €\u{00A0}10,01, more than its total of €\u{00A0}10,00 or with another sign"],
-            'another sign than the total' => [['payments' => [['label' => 'Balance', 'amount' => -1]]], "The payments of an invoice add up to €\u{00A0}-1,00, more than its total of €\u{00A0}10,00 or with another sign"],
-            'a payment on a credit invoice of the other sign' => [['items' => [['title' => 'Refund', 'unit_price' => -10]], 'payments' => [['label' => 'Balance', 'amount' => 1]]], "The payments of an invoice add up to €\u{00A0}1,00, more than its total of €\u{00A0}-10,00 or with another sign"],
+            'more than the total' => [['payments' => [['label' => 'Balance', 'amount' => 6], ['label' => 'Voucher', 'amount' => 4.01]]], "The payments of an invoice add up to €\u{00A0}10,01, more than its total of €\u{00A0}10,00"],
+            'more than the total of a credit invoice' => [['items' => [['title' => 'Refund', 'unit_price' => -10]], 'payments' => [['label' => 'Balance', 'amount' => -10.01]]], "The payments of an invoice add up to €\u{00A0}-10,01, more than its total of €\u{00A0}-10,00"],
+            'another sign than the total' => [['payments' => [['label' => 'Balance', 'amount' => -1]]], "Payment at index 0 of €\u{00A0}-1,00 does not have the sign of the total of €\u{00A0}10,00"],
+            'a payment on a credit invoice of the other sign' => [['items' => [['title' => 'Refund', 'unit_price' => -10]], 'payments' => [['label' => 'Balance', 'amount' => 1]]], "Payment at index 0 of €\u{00A0}1,00 does not have the sign of the total of €\u{00A0}-10,00"],
+            'mixed signs within the total' => [['payments' => [['label' => 'Balance', 'amount' => 15], ['label' => 'Refund', 'amount' => -6]]], "Payment at index 1 of €\u{00A0}-6,00 does not have the sign of the total of €\u{00A0}10,00"],
+            'mixed signs within the total of a credit invoice' => [['items' => [['title' => 'Refund', 'unit_price' => -10]], 'payments' => [['label' => 'Balance', 'amount' => -15], ['label' => 'Fee', 'amount' => 6]]], "Payment at index 1 of €\u{00A0}6,00 does not have the sign of the total of €\u{00A0}-10,00"],
+            'a payment on an invoice without a total' => [['items' => [['title' => 'Free', 'unit_price' => 0]], 'payments' => [['label' => 'Balance', 'amount' => 5], ['label' => 'Refund', 'amount' => -5]]], "Payment at index 0 of €\u{00A0}5,00 does not have the sign of the total of €\u{00A0}0,00"],
         ];
     }
 

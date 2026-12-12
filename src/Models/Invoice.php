@@ -538,17 +538,30 @@ final class Invoice extends Document
             $item->validate($index);
         }
 
+        $totalCents = $this->getTotals()->getTotalCents();
+
         foreach ($this->payments as $index => $payment) {
             $payment->validate($index);
+
+            // a payment pays the invoice, so it has the sign of its total: one of the other sign would add to the amount due
+            $amountCents = $payment->getAmountCents() ?? 0;
+
+            if ($amountCents !== 0 && ($amountCents <=> 0) !== ($totalCents <=> 0)) {
+                throw new InvalidInvoiceException(sprintf(
+                    'Payment at index %d of %s does not have the sign of the total of %s',
+                    $index,
+                    $this->getFormatter()->money($amountCents),
+                    $this->getFormatter()->money($totalCents),
+                ));
+            }
         }
 
-        $totalCents = $this->getTotals()->getTotalCents();
         $paidCents = $totalCents - $this->getAmountDueCents();
 
-        // the payments pay the invoice, so they never pay more than its total, nor the other way
-        if ($paidCents * $totalCents < 0 || abs($paidCents) > abs($totalCents)) {
+        // the payments pay the invoice, so together they never pay more than its total
+        if (abs($paidCents) > abs($totalCents)) {
             throw new InvalidInvoiceException(sprintf(
-                'The payments of an invoice add up to %s, more than its total of %s or with another sign',
+                'The payments of an invoice add up to %s, more than its total of %s',
                 $this->getFormatter()->money($paidCents),
                 $this->getFormatter()->money($totalCents),
             ));

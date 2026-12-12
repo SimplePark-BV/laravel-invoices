@@ -80,7 +80,7 @@ return $invoice->download(); // or ->stream() to show it in the browser
 | Total of zero | Says nothing has to be paid |
 | Total below zero | A credit invoice ("Creditfactuur"): says the amount is transferred to the buyer, or with `->paid()` that it already was |
 
-**Payments.** Show what was paid of the invoice already, such as an amount settled from a prepaid balance, with `->addPayment(['label' => 'Settled from your balance', 'amount' => 22.20])` (or `->payments([...])` to replace them). Each payment is a row below the total, followed by the amount due ("Te betalen"): the total minus the payments. The footer goes by the amount due, so an invoice its payments cover says nothing has to be paid. The payments never add up to more than the total, nor have another sign: validating the invoice throws otherwise.
+**Payments.** Show what was paid of the invoice already, such as an amount settled from a prepaid balance, with `->addPayment(['label' => 'Settled from your balance', 'amount' => 22.20])` (or `->payments([...])` to replace them). Each payment is a row below the total, followed by the amount due ("Te betalen"): the total minus the payments. The footer goes by the amount due, so an invoice its payments cover says nothing has to be paid. Each payment has the sign of the total (zero aside), and together they never add up to more than it: validating the invoice throws otherwise.
 
 Replace the footer with `->footerMessage('...')`, shown as plain text with `:amount` (the amount due), `:date` (the due date) and `:number` replaced, and the footer of a concept with `->conceptFooterMessage('...')`. The footer sits in the bottom margin of every page, which fits about five lines; a longer footer runs into the content.
 
