@@ -38,6 +38,7 @@ final class RoundTripTest extends TestCase
             ->paymentTermsDays(14)
             ->paymentMethod(PaymentMethod::DirectDebit)
             ->paid()
+            ->addPayment(['label' => 'Settled from your balance', 'amount' => 20.00])
             ->footerMessage('Paid with iDEAL: :amount & thanks <3')
             ->conceptFooterMessage('Not final yet')
             ->dateFormat('j F Y')

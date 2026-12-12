@@ -2,7 +2,8 @@
     "preset": "laravel",
     "rules": {
         "ordered_traits": true,
-        "single_trait_insert_per_statement": true
+        "single_trait_insert_per_statement": true,
+        "fully_qualified_strict_types": false
     },
     "exclude": [
         "vendor",

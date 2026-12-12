@@ -1,5 +1,15 @@
 # Changelog
 
+## v4.3.0
+
+### Added
+
+- `Invoice::addPayment(['label' => ..., 'amount' => ...])` and `payments()` show what was paid of an invoice already, such as an amount settled from a prepaid balance: a row per payment below the total, and the amount due ("Te betalen" / "Amount due") below them. `getAmountDue()` and `getAmountDueCents()` return the total minus the payments.
+
+### Changed
+
+- The footer and `isPaymentDue()` go by the amount due instead of the total, so an invoice its payments cover in full says nothing has to be paid, and `:amount` is the amount due. Without payments, the amount due is the total, so nothing changes.
+
 ## v4.2.0
 
 ### Added
