@@ -20,7 +20,7 @@ use SimpleParkBv\Invoices\Support\Settings;
 use SimpleParkBv\Invoices\Support\Text;
 
 /**
- * A document that renders to a PDF: an invoice or a usage receipt.
+ * A document that renders to a PDF: an invoice, a usage receipt or a payment receipt.
  *
  * Documents are built with fluent setters or from an array, and render a fresh PDF on every output call,
  * so changes made after an earlier download are never lost.

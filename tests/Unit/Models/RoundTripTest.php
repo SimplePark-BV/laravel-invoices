@@ -5,14 +5,17 @@ namespace Tests\Unit\Models;
 use PHPUnit\Framework\Attributes\Test;
 use SimpleParkBv\Invoices\Enums\PaymentMethod;
 use SimpleParkBv\Invoices\Models\Invoice;
+use SimpleParkBv\Invoices\Models\PaymentReceipt;
 use SimpleParkBv\Invoices\Models\UsageReceipt;
 use Tests\TestCase;
 use Tests\Traits\CreatesTestInvoices;
+use Tests\Traits\CreatesTestPaymentReceipts;
 use Tests\Traits\CreatesTestReceipts;
 
 final class RoundTripTest extends TestCase
 {
     use CreatesTestInvoices;
+    use CreatesTestPaymentReceipts;
     use CreatesTestReceipts;
 
     #[Test]
@@ -97,19 +100,52 @@ final class RoundTripTest extends TestCase
     }
 
     #[Test]
+    public function an_empty_payment_receipt_round_trips(): void
+    {
+        // arrange
+        $receipt = PaymentReceipt::make();
+
+        // act
+        $copy = PaymentReceipt::make($receipt->toArray());
+
+        // assert
+        $this->assertEquals($receipt, $copy);
+    }
+
+    #[Test]
+    public function a_full_payment_receipt_round_trips(): void
+    {
+        // arrange
+        $receipt = $this->createFullPaymentReceipt()
+            ->title('Proof of payment')
+            ->dateTimeFormat('H:i')
+            ->expectedTotal(10.29);
+
+        // act
+        $copy = PaymentReceipt::make($receipt->toArray());
+
+        // assert
+        $this->assertEquals($receipt, $copy);
+        $this->assertSame($receipt->toArray(), $copy->toArray());
+    }
+
+    #[Test]
     public function a_round_trip_through_json_renders_the_same_html(): void
     {
         // arrange
         $invoice = $this->createFullInvoice(['logo' => null]);
         $receipt = $this->createFullReceipt(['logo' => null]);
+        $paymentReceipt = $this->createFullPaymentReceipt(['logo' => null]);
 
         // act
         $invoiceCopy = Invoice::make($this->throughJson($invoice->toArray()));
         $receiptCopy = UsageReceipt::make($this->throughJson($receipt->toArray()));
+        $paymentReceiptCopy = PaymentReceipt::make($this->throughJson($paymentReceipt->toArray()));
 
         // assert
         $this->assertSame($invoice->toHtml(), $invoiceCopy->toHtml());
         $this->assertSame($receipt->toHtml(), $receiptCopy->toHtml());
+        $this->assertSame($paymentReceipt->toHtml(), $paymentReceiptCopy->toHtml());
     }
 
     /**
