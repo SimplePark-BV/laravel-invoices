@@ -1,0 +1,43 @@
+{{-- payment receipt footer with the disclaimer and the seller details, at the bottom of every page --}}
+@php($seller = $paymentReceipt->getSeller())
+
+<div class="payment-receipt__footer">
+    <div class="payment-receipt__footer-disclaimer">{{ __('invoices::payment-receipt.footer.disclaimer') }}</div>
+    <table class="payment-receipt__footer-info">
+        <tr>
+            <td class="payment-receipt__footer-column">
+                <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.address') }}</div>
+                <div class="payment-receipt__footer-value">
+                    {{ $seller->getName() }}
+                    @if($seller->hasAddress())
+                        <br>@include('invoices::partials.address', ['party' => $seller])
+                    @endif
+                </div>
+            </td>
+            <td class="payment-receipt__footer-column">
+                @if($seller->getRegistrationNumber() !== null)
+                    <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.registration_number') }}</div>
+                    <div class="payment-receipt__footer-value">{{ $seller->getRegistrationNumber() }}</div>
+                @endif
+                @if($seller->getTaxId() !== null)
+                    <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.tax_id') }}</div>
+                    <div class="payment-receipt__footer-value">{{ $seller->getTaxId() }}</div>
+                @endif
+            </td>
+            <td class="payment-receipt__footer-column">
+                @if($seller->getWebsite() !== null)
+                    <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.website') }}</div>
+                    <div class="payment-receipt__footer-value">{{ $seller->getWebsite() }}</div>
+                @endif
+                @if($seller->getEmail() !== null)
+                    <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.email') }}</div>
+                    <div class="payment-receipt__footer-value">{{ $seller->getEmail() }}</div>
+                @endif
+                @if($seller->getPhone() !== null)
+                    <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.phone') }}</div>
+                    <div class="payment-receipt__footer-value">{{ $seller->getPhone() }}</div>
+                @endif
+            </td>
+        </tr>
+    </table>
+</div>

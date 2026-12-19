@@ -1,6 +1,6 @@
 {
     "name": "simplepark-bv/laravel-invoices",
-    "description": "Generate invoice and usage receipt PDFs in Laravel applications",
+    "description": "Generate invoice, usage receipt and payment receipt PDFs in Laravel applications",
     "type": "library",
     "license": "MIT",
     "minimum-stability": "stable",

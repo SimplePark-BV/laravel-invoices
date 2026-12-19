@@ -37,6 +37,7 @@ final class TranslationsTest extends TestCase
         return [
             'invoice' => ['invoice'],
             'usage receipt' => ['usage-receipt'],
+            'payment receipt' => ['payment-receipt'],
             'format' => ['format'],
         ];
     }
@@ -86,7 +87,7 @@ final class TranslationsTest extends TestCase
 
         foreach ($files as $file) {
             // keys with the namespace, such as 'invoices::invoice.total', and keys passed to translate(), such as 'invoice.paid'
-            preg_match_all("/'invoices::([a-z-]+\.[a-z_.]+)'|'((?:invoice|usage-receipt|format)\.[a-z_.]+)'/", $file->getContents(), $matches);
+            preg_match_all("/'invoices::([a-z-]+\.[a-z_.]+)'|'((?:invoice|usage-receipt|payment-receipt|format)\.[a-z_.]+)'/", $file->getContents(), $matches);
 
             foreach ([...$matches[1], ...$matches[2]] as $key) {
                 // leave out keys built at runtime, and the names of views and stylesheets

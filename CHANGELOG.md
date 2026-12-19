@@ -1,5 +1,11 @@
 # Changelog
 
+## v4.4.0
+
+### Added
+
+- `PaymentReceipt`, a document that proves a buyer paid an amount, such as a prepayment onto a balance ("Betaalbewijs" / "Payment receipt"). It shows the moment of the payment, how it was paid, its reference and the amount paid, with optional lines that break the amount down, each with a description. It is no invoice, so it has no number and shows no tax. Invalid data throws an `InvalidPaymentReceiptException`.
+
 ## v4.3.0
 
 ### Added
