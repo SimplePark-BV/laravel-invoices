@@ -358,7 +358,8 @@ final class PaymentReceipt extends Document
     }
 
     /**
-     * Convert the receipt to an array that make() accepts.
+     * Convert the receipt to an array that make() accepts. Dates are written to the second, so fractions of a second are
+     * dropped.
      *
      * @return array<string, mixed>
      */
