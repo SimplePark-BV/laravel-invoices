@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Mail\Attachment;
 use PHPUnit\Framework\Attributes\Test;
 use SimpleParkBv\Invoices\Models\Invoice;
+use SimpleParkBv\Invoices\Models\PaymentReceipt;
 use SimpleParkBv\Invoices\Models\UsageReceipt;
 use Tests\TestCase;
 
@@ -75,6 +76,31 @@ final class ReadmeExamplesTest extends TestCase
         $this->assertSame('attachment; filename=gebruiksbevestiging-PS-2026-000123.pdf', $response->headers->get('Content-Disposition'));
         $this->assertSame(11.85, $receipt->getTotal());
         $this->assertStringContainsString('>21% btw</td>', $receipt->toHtml());
+    }
+
+    #[Test]
+    public function the_payment_receipt_example_works(): void
+    {
+        // act
+        $receipt = PaymentReceipt::make()
+            ->language('nl')
+            ->paidAt('2026-12-13 14:30')
+            ->amount(10.29)
+            ->paidWith('iDEAL')
+            ->reference('Balance top-up #2026.0042')
+            ->documentId('PR-2026-000042')
+            ->userId('USR-000042')
+            ->buyer(['name' => 'Jan de Vries', 'email' => 'jan@example.com'])
+            ->lines([
+                ['label' => 'Balance', 'amount' => 10.00],
+                ['label' => 'Top-up fee', 'description' => 'On your invoice for December 2026', 'amount' => 0.29],
+            ]);
+
+        $response = $receipt->download();
+
+        // assert
+        $this->assertSame('attachment; filename=betaalbewijs-PR-2026-000042.pdf', $response->headers->get('Content-Disposition'));
+        $this->assertSame(10.29, $receipt->getTotal());
     }
 
     #[Test]

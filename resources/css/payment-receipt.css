@@ -1,0 +1,174 @@
+/* the bottom margin of the page holds the footer, so content never runs under it; footer.blade.php makes more room for a
+   taller footer */
+@page {
+    margin: 45px 45px 235px 45px;
+}
+
+/* header */
+.payment-receipt__header {
+    margin-bottom: 20px;
+}
+
+/* title and date; the fixed layout wraps a long word in the title instead of pushing the date off the page */
+.payment-receipt__title-section {
+    margin-bottom: 30px;
+    table-layout: fixed;
+}
+
+.payment-receipt__title-cell {
+    vertical-align: bottom;
+}
+
+.payment-receipt__title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.payment-receipt__date-cell {
+    width: 30%;
+    vertical-align: bottom;
+    text-align: right;
+}
+
+.payment-receipt__date-label {
+    font-weight: 700;
+}
+
+/* the payment, the ids and the details */
+.payment-receipt__details {
+    margin-bottom: 40px;
+    table-layout: fixed;
+}
+
+.payment-receipt__detail-column {
+    width: 33.33%;
+    vertical-align: top;
+}
+
+.payment-receipt__detail-label {
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.payment-receipt__detail-value {
+    color: var(--surface-high);
+}
+
+.payment-receipt__details-row--next .payment-receipt__detail-column {
+    padding-top: 16px;
+}
+
+/* lines; the amount column is fixed, so long labels wrap instead of pushing the amounts off the page. Its width is a
+   percentage, because dompdf divides what is left of a width in pixels over both columns */
+.payment-receipt__lines {
+    table-layout: fixed;
+    background-color: var(--container-low);
+}
+
+/* the header stays with the first line, and a label with the first row of its description */
+.payment-receipt__lines thead tr,
+.payment-receipt__lines-row--described {
+    page-break-after: avoid;
+}
+
+.payment-receipt__lines-header {
+    text-align: left;
+    padding: 6px 8px 8px 12px;
+    border-bottom: 1px solid var(--container-highest);
+    font-weight: 700;
+}
+
+.payment-receipt__lines-header--right {
+    width: 20%;
+    text-align: right;
+    padding-left: 0;
+    padding-right: 12px;
+}
+
+.payment-receipt__lines-cell {
+    padding: 6px 8px 0 12px;
+    vertical-align: top;
+}
+
+.payment-receipt__lines-cell--right {
+    padding-left: 0;
+    padding-right: 12px;
+}
+
+.payment-receipt__lines-cell--description {
+    padding-top: 0;
+    color: var(--surface-high);
+}
+
+.payment-receipt__lines tbody tr:last-child .payment-receipt__lines-cell {
+    padding-bottom: 10px;
+}
+
+/* the amount paid, kept on one page */
+.payment-receipt__totals {
+    margin-bottom: 40px;
+    page-break-inside: avoid;
+}
+
+.payment-receipt__totals-label {
+    text-align: right;
+    padding: 8px 15px 2px 0;
+    font-weight: 700;
+}
+
+.payment-receipt__totals-value {
+    width: 120px;
+    padding: 8px 12px 2px 0;
+    font-weight: 700;
+}
+
+/* note */
+.payment-receipt__notes {
+    margin-bottom: 30px;
+}
+
+.payment-receipt__notes-label {
+    font-weight: 700;
+    margin-bottom: 6px;
+    page-break-after: avoid;
+}
+
+.payment-receipt__notes-text {
+    font-style: italic;
+    color: var(--surface-high);
+}
+
+/* footer, in the bottom margin of every page */
+.payment-receipt__footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: -190px;
+    color: var(--surface-high);
+}
+
+.payment-receipt__footer-disclaimer {
+    margin-bottom: 15px;
+}
+
+.payment-receipt__footer-info {
+    table-layout: fixed;
+    border-top: 1px solid var(--container-highest);
+}
+
+.payment-receipt__footer-column {
+    width: 33.33%;
+    padding-top: 15px;
+    vertical-align: top;
+}
+
+.payment-receipt__footer-label {
+    font-weight: 700;
+    margin-bottom: 4px;
+    color: var(--surface-highest);
+}
+
+.payment-receipt__footer-value {
+    margin-bottom: 12px;
+}

@@ -7,7 +7,7 @@
   </a>
 </div>
 
-A Laravel package that generates invoice and usage receipt PDFs, in Dutch and English, with dompdf.
+A Laravel package that generates invoice, usage receipt and payment receipt PDFs, in Dutch and English, with dompdf.
 
 Upgrading from v3? Read the [upgrade guide](UPGRADE.md).
 
@@ -133,6 +133,36 @@ Details such as a project are shown next to the ids, three to a row. Add one wit
 
 Hide the price column of the sessions with `itemPrices(false)`, e.g. when the lines already break the total down. The sessions still need a price, because a receipt without lines totals them.
 
+## Payment receipts
+
+A payment receipt is proof that a buyer paid an amount, such as a prepayment onto a balance. It is no invoice: it has no invoice number and shows no tax, because what the payment pays for is invoiced elsewhere.
+
+```php
+use SimpleParkBv\Invoices\Models\PaymentReceipt;
+
+$receipt = PaymentReceipt::make()
+    ->language('nl')
+    ->paidAt('2026-12-13 14:30')
+    ->amount(10.29)
+    ->paidWith('iDEAL')
+    ->reference('Balance top-up #2026.0042')
+    ->documentId('PR-2026-000042')
+    ->userId('USR-000042')
+    ->buyer(['name' => 'Jan de Vries', 'email' => 'jan@example.com'])
+    ->lines([
+        ['label' => 'Balance', 'amount' => 10.00],
+        ['label' => 'Top-up fee', 'description' => 'On your invoice for December 2026', 'amount' => 0.29],
+    ]);
+
+return $receipt->download(); // betaalbewijs-PR-2026-000042.pdf
+```
+
+The total is the amount paid. `paidWith()` is shown as given, so pass the name of the payment method in the document language. `reference()` is the reference of the payment, such as its description on the buyer's bank statement.
+
+Lines break the amount down into what the payment was for, each with an optional description below its label. They have no tax, and they must add up to the amount. Without lines, the receipt only shows the amount paid.
+
+The moment of the payment, how it was paid, its reference, the ids and any details (`addDetail($label, $value)`) are shown three to a row. `date()` is the date of the receipt itself and is optional. The buyer needs no name.
+
 ## Building documents
 
 Every document, item, line and party can be built with fluent setters or from an array: `Invoice::make([...])`, `InvoiceItem::make([...])`, `Buyer::make([...])`. Array keys are the snake_case names of the setters (camelCase works too). Unknown keys throw, so a typo never silently leaves a field empty. `toArray()` returns the same keys, so `Invoice::make($invoice->toArray())` gives an identical invoice.
@@ -179,13 +209,14 @@ Rendering validates the document first. Call `validate()` to do so yourself.
 
 - An invoice needs a buyer with a name, and at least one item with a title, a quantity above zero and a unit price.
 - A usage receipt needs a buyer, and at least one session with a user, an identifier, a category, a start, an end and a price of zero or more.
-- Both need a seller with a name.
+- A payment receipt needs a buyer, the moment of the payment and an amount above zero. Its lines need a label and an amount, and must add up to the amount.
+- All need a seller with a name.
 
 Every exception implements `SimpleParkBv\Invoices\Exceptions\InvoicesException`:
 
 | Exception | When |
 |---|---|
-| `InvalidInvoiceException`, `InvalidUsageReceiptException` | Invalid or incomplete data. Both extend `InvalidDocumentException`, an `InvalidArgumentException`. |
+| `InvalidInvoiceException`, `InvalidUsageReceiptException`, `InvalidPaymentReceiptException` | Invalid or incomplete data. All extend `InvalidDocumentException`, an `InvalidArgumentException`. |
 | `ExpectedTotalMismatchException` | The total differs from the expected total. |
 | `UnsupportedLanguageException` | The language has no translations. |
 | `RenderException` | The HTML or PDF could not be rendered, e.g. a missing template. |
@@ -200,9 +231,9 @@ A logo that cannot be read is left out and logged as a warning, so it never stop
 php artisan vendor:publish --tag="invoices-lang"
 ```
 
-Add a language by adding a directory to `lang/vendor/invoices`, e.g. `de` with `invoice.php`, `usage-receipt.php` and `format.php` (the decimal and thousands separators). A regional language such as `nl_BE` falls back to `nl`.
+Add a language by adding a directory to `lang/vendor/invoices`, e.g. `de` with `invoice.php`, `usage-receipt.php`, `payment-receipt.php` and `format.php` (the decimal and thousands separators). A regional language such as `nl_BE` falls back to `nl`.
 
-**Templates.** Publish the views with `--tag="invoices-views"` to change them, or render a view of your app with `->template('pdf.invoice')`. Views receive the document (as `$invoice` or `$usageReceipt`, and as `$document`), its `$totals`, a `$format` formatter for amounts, percentages and dates, and the `$logo` data URI.
+**Templates.** Publish the views with `--tag="invoices-views"` to change them, or render a view of your app with `->template('pdf.invoice')`. Views receive the document (as `$invoice`, `$usageReceipt` or `$paymentReceipt`, and as `$document`), its `$totals`, a `$format` formatter for amounts, percentages and dates, and the `$logo` data URI.
 
 **Fonts.** The PDFs use the bundled Poppins font. Use your own TrueType font for all text with `INVOICES_PDF_FONT="My Font"` and `INVOICES_PDF_FONT_FILE=resources/fonts/MyFont.ttf` (relative to the base path of the app), or only a font name dompdf knows, such as `INVOICES_PDF_FONT="DejaVu Sans"`. A font file that cannot be read falls back to Poppins, with a warning.
 

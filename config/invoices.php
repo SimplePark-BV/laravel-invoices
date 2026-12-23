@@ -43,7 +43,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | The timezone dates are shown in (null uses the app timezone), and the
-    | PHP date formats of dates and of the sessions on usage receipts.
+    | PHP date formats of dates and of moments, such as the sessions on
+    | usage receipts and the payment on payment receipts.
     | Month and day names follow the language of the document.
     |
     */
