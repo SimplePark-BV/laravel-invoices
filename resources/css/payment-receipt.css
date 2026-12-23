@@ -1,4 +1,5 @@
-/* the bottom margin of the page holds the footer, so content never runs under it */
+/* the bottom margin of the page holds the footer, so content never runs under it; payment-receipt-tall-footer.css makes
+   more room for a taller footer */
 @page {
     margin: 45px 45px 235px 45px;
 }
@@ -8,9 +9,10 @@
     margin-bottom: 20px;
 }
 
-/* title and date */
+/* title and date; the fixed layout wraps a long word in the title instead of pushing the date off the page */
 .payment-receipt__title-section {
     margin-bottom: 30px;
+    table-layout: fixed;
 }
 
 .payment-receipt__title-cell {
@@ -63,6 +65,12 @@
     background-color: var(--container-low);
 }
 
+/* the header stays with the first line, and a label with the first row of its description */
+.payment-receipt__lines thead tr,
+.payment-receipt__lines-row--described {
+    page-break-after: avoid;
+}
+
 .payment-receipt__lines-header {
     text-align: left;
     padding: 6px 8px 8px 12px;
@@ -87,12 +95,13 @@
     padding-right: 12px;
 }
 
-.payment-receipt__lines tbody tr:last-child .payment-receipt__lines-cell {
-    padding-bottom: 10px;
+.payment-receipt__lines-cell--description {
+    padding-top: 0;
+    color: var(--surface-high);
 }
 
-.payment-receipt__lines-description {
-    color: var(--surface-high);
+.payment-receipt__lines tbody tr:last-child .payment-receipt__lines-cell {
+    padding-bottom: 10px;
 }
 
 /* the amount paid, kept on one page */

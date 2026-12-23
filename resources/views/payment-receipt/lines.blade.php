@@ -9,15 +9,23 @@
         </thead>
         <tbody>
             @foreach($paymentReceipt->getLines() as $line)
-                <tr>
+                <tr @class(['payment-receipt__lines-row--described' => $line->getDescription() !== null])>
                     <td class="payment-receipt__lines-cell document__text">
                         <span class="payment-receipt__lines-label">{{ $line->getLabel() }}</span>
-                        @if($line->getDescription() !== null)
-                            <br><span class="payment-receipt__lines-description">{!! nl2br(e($line->getDescription())) !!}</span>
-                        @endif
                     </td>
                     <td class="payment-receipt__lines-cell payment-receipt__lines-cell--right document__amount">{{ $format->money($line->getAmountCents() ?? 0) }}</td>
                 </tr>
+                {{-- a table row per row of the description, because dompdf cannot split a table row over two pages --}}
+                @if($line->getDescription() !== null)
+                    @foreach(preg_split('/\r\n|\r|\n/', $line->getDescription()) as $row)
+                        <tr>
+                            <td class="payment-receipt__lines-cell payment-receipt__lines-cell--description document__text">
+                                <span class="payment-receipt__lines-description">{{ trim($row) === '' ? "\u{00A0}" : $row }}</span>
+                            </td>
+                            <td></td>
+                        </tr>
+                    @endforeach
+                @endif
             @endforeach
         </tbody>
     </table>

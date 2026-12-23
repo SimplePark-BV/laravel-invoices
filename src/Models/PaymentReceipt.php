@@ -60,7 +60,8 @@ final class PaymentReceipt extends Document
     }
 
     /**
-     * Set the moment the payment was made. Strings are read in the app timezone.
+     * Set the moment the payment was made. Strings without a timezone are read in the invoices.timezone config, or else
+     * in the app timezone.
      *
      * @return $this
      *
@@ -347,7 +348,13 @@ final class PaymentReceipt extends Document
      */
     public function getStylesheets(): array
     {
-        return ['document.css', 'payment-receipt.css'];
+        $stylesheets = ['document.css', 'payment-receipt.css'];
+
+        if ($this->hasTallFooter()) {
+            $stylesheets[] = 'payment-receipt-tall-footer.css';
+        }
+
+        return $stylesheets;
     }
 
     /**
@@ -475,6 +482,32 @@ final class PaymentReceipt extends Document
     private static function toLine(PaymentReceiptLine|array $line): PaymentReceiptLine
     {
         return is_array($line) ? PaymentReceiptLine::make($line) : $line;
+    }
+
+    /**
+     * Whether the seller details need more room than the page margin of payment-receipt.css has: more than four rows of
+     * name and address, or more than two ids or contact details, which take two rows each. Long texts wrap, a column of
+     * the footer fits about 30 characters.
+     */
+    private function hasTallFooter(): bool
+    {
+        $rows = static fn (?string ...$texts): int => array_sum(array_map(
+            static fn (?string $text): int => (int) ceil(mb_strlen($text ?? '') / 30),
+            $texts,
+        ));
+
+        $seller = $this->seller;
+
+        return max(
+            $rows(
+                $seller->getName(),
+                $seller->getAddress(),
+                trim($seller->getPostalCode().' '.$seller->getCity()),
+                $this->getFormatter()->country($seller->getCountry()),
+            ),
+            2 * $rows($seller->getRegistrationNumber(), $seller->getTaxId()),
+            2 * $rows($seller->getWebsite(), $seller->getEmail(), $seller->getPhone()),
+        ) > 4;
     }
 
     private static function euros(int $cents): string

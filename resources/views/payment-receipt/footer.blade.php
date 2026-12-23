@@ -5,7 +5,7 @@
     <div class="payment-receipt__footer-disclaimer">{{ __('invoices::payment-receipt.footer.disclaimer') }}</div>
     <table class="payment-receipt__footer-info">
         <tr>
-            <td class="payment-receipt__footer-column">
+            <td class="payment-receipt__footer-column document__text">
                 <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.address') }}</div>
                 <div class="payment-receipt__footer-value">
                     {{ $seller->getName() }}
@@ -14,7 +14,7 @@
                     @endif
                 </div>
             </td>
-            <td class="payment-receipt__footer-column">
+            <td class="payment-receipt__footer-column document__text">
                 @if($seller->getRegistrationNumber() !== null)
                     <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.registration_number') }}</div>
                     <div class="payment-receipt__footer-value">{{ $seller->getRegistrationNumber() }}</div>
@@ -24,7 +24,7 @@
                     <div class="payment-receipt__footer-value">{{ $seller->getTaxId() }}</div>
                 @endif
             </td>
-            <td class="payment-receipt__footer-column">
+            <td class="payment-receipt__footer-column document__text">
                 @if($seller->getWebsite() !== null)
                     <div class="payment-receipt__footer-label">{{ __('invoices::payment-receipt.footer.website') }}</div>
                     <div class="payment-receipt__footer-value">{{ $seller->getWebsite() }}</div>

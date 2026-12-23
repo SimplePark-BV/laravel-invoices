@@ -1,0 +1,9 @@
+/* added after payment-receipt.css when the footer has more rows than its page margin has room for, such as a website, an
+   email and a phone; both values move by the same amount, so the footer stays at the same height above the page edge */
+@page {
+    margin-bottom: 310px;
+}
+
+.payment-receipt__footer {
+    bottom: -265px;
+}
