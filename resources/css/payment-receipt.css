@@ -1,5 +1,5 @@
-/* the bottom margin of the page holds the footer, so content never runs under it; payment-receipt-tall-footer.css makes
-   more room for a taller footer */
+/* the bottom margin of the page holds the footer, so content never runs under it; footer.blade.php makes more room for a
+   taller footer */
 @page {
     margin: 45px 45px 235px 45px;
 }
@@ -59,7 +59,8 @@
     padding-top: 16px;
 }
 
-/* lines; the amount column is fixed, so long labels wrap instead of pushing the amounts off the page */
+/* lines; the amount column is fixed, so long labels wrap instead of pushing the amounts off the page. Its width is a
+   percentage, because dompdf divides what is left of a width in pixels over both columns */
 .payment-receipt__lines {
     table-layout: fixed;
     background-color: var(--container-low);
@@ -79,7 +80,7 @@
 }
 
 .payment-receipt__lines-header--right {
-    width: 120px;
+    width: 20%;
     text-align: right;
     padding-left: 0;
     padding-right: 12px;
@@ -130,6 +131,7 @@
 .payment-receipt__notes-label {
     font-weight: 700;
     margin-bottom: 6px;
+    page-break-after: avoid;
 }
 
 .payment-receipt__notes-text {

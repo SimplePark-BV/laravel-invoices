@@ -1,6 +1,15 @@
 {{-- payment receipt footer with the disclaimer and the seller details, at the bottom of every page --}}
 @php($seller = $paymentReceipt->getSeller())
 
+{{-- more room than payment-receipt.css has for the footer; both values grow by the same height, so the footer stays at the
+     same height above the page edge --}}
+@if($paymentReceipt->getExtraFooterHeight() > 0)
+    <style>
+        @@page { margin-bottom: {{ 235 + $paymentReceipt->getExtraFooterHeight() }}px; }
+        .payment-receipt__footer { bottom: -{{ 190 + $paymentReceipt->getExtraFooterHeight() }}px; }
+    </style>
+@endif
+
 <div class="payment-receipt__footer">
     <div class="payment-receipt__footer-disclaimer">{{ __('invoices::payment-receipt.footer.disclaimer') }}</div>
     <table class="payment-receipt__footer-info">

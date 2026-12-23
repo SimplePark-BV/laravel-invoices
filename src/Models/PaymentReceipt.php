@@ -348,13 +348,42 @@ final class PaymentReceipt extends Document
      */
     public function getStylesheets(): array
     {
-        $stylesheets = ['document.css', 'payment-receipt.css'];
+        return ['document.css', 'payment-receipt.css'];
+    }
 
-        if ($this->hasTallFooter()) {
-            $stylesheets[] = 'payment-receipt-tall-footer.css';
-        }
+    /**
+     * Get the height the footer needs on top of the room payment-receipt.css gives it, in pixels. It is an estimate:
+     * dompdf cannot give the footer the height of its content.
+     *
+     * @internal
+     */
+    public function getExtraFooterHeight(): int
+    {
+        $seller = $this->seller;
 
-        return $stylesheets;
+        // per column, the rows of each text below a label
+        $columns = [
+            [array_sum(array_map(self::footerRows(...), [
+                $seller->getName(),
+                $seller->getAddress(),
+                trim($seller->getPostalCode().' '.$seller->getCity()),
+                $this->getFormatter()->country($seller->getCountry()),
+            ]))],
+            array_map(self::footerRows(...), [$seller->getRegistrationNumber(), $seller->getTaxId()]),
+            array_map(self::footerRows(...), [$seller->getWebsite(), $seller->getEmail(), $seller->getPhone()]),
+        ];
+
+        // a row is 24 pixels high, and a label is a row with 16 pixels of margins
+        $heights = array_map(
+            static fn (array $texts): int => array_sum(array_map(
+                static fn (int $rows): int => $rows === 0 ? 0 : 24 * ($rows + 1) + 16,
+                $texts,
+            )),
+            $columns,
+        );
+
+        // the stylesheet has room for a label with four rows, and the maximum keeps room for the content on every page
+        return min(300, max(0, max($heights) - (24 * 5 + 16)));
     }
 
     /**
@@ -486,29 +515,14 @@ final class PaymentReceipt extends Document
     }
 
     /**
-     * Whether the seller details need more room than the page margin of payment-receipt.css has: more than four rows of
-     * name and address, or more than two ids or contact details, which take two rows each. Long texts wrap, a column of
-     * the footer fits about 30 characters.
+     * The number of rows a text takes in a column of the footer. A column fits about 30 characters; counting on 26, and
+     * capitals one and a half times, leaves some room for wide characters.
      */
-    private function hasTallFooter(): bool
+    private static function footerRows(?string $text): int
     {
-        $rows = static fn (?string ...$texts): int => array_sum(array_map(
-            static fn (?string $text): int => (int) ceil(mb_strlen($text ?? '') / 30),
-            $texts,
-        ));
+        $text ??= '';
 
-        $seller = $this->seller;
-
-        return max(
-            $rows(
-                $seller->getName(),
-                $seller->getAddress(),
-                trim($seller->getPostalCode().' '.$seller->getCity()),
-                $this->getFormatter()->country($seller->getCountry()),
-            ),
-            2 * $rows($seller->getRegistrationNumber(), $seller->getTaxId()),
-            2 * $rows($seller->getWebsite(), $seller->getEmail(), $seller->getPhone()),
-        ) > 4;
+        return (int) ceil((mb_strlen($text) + preg_match_all('/\p{Lu}/u', $text) / 2) / 26);
     }
 
     private static function euros(int $cents): string

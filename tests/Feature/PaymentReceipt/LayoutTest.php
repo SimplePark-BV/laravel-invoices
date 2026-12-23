@@ -71,6 +71,18 @@ final class LayoutTest extends TestCase
                 'address' => 'Burgemeester van der Voort van Zijplaan 1234 bis',
             ]],
             'long website' => [[...$seller, 'website' => 'www.a-seller-with-quite-a-long-name.test/customer-service']],
+            'website and email in capitals' => [[...$seller, 'website' => 'WWW.MAMMOET-WARMTEPOMPEN-AMSTERDAM.TEST', 'email' => 'INFO@MAMMOET-WARMTEPOMPEN-AMSTERDAM.TEST']],
+            'phone with a long website and email' => [[
+                ...$seller,
+                'website' => 'www.a-seller-with-quite-a-long-name.test/customer-service',
+                'email' => 'customer-service@a-seller-with-quite-a-long-name.test',
+                'phone' => '+31 20 123 45 67',
+            ]],
+            'very long name and address' => [[
+                ...$seller,
+                'name' => trim(str_repeat('Stichting Beheer ', 12)),
+                'address' => trim(str_repeat('Burgemeester Zijplaan ', 9)),
+            ]],
         ];
     }
 
@@ -134,6 +146,32 @@ final class LayoutTest extends TestCase
         );
     }
 
+    #[Test]
+    #[DataProvider('detailCounts')]
+    public function the_heading_of_the_note_is_on_the_page_of_the_note(int $details): void
+    {
+        // arrange: the details push the note towards the end of the page
+        $receipt = $this->createFullPaymentReceipt([
+            'logo' => null,
+            'lines' => [],
+            'note' => "First row\nSecond row\nThird row",
+            'details' => array_combine(
+                array_map(static fn (int $detail): string => "Detail {$detail}", range(1, $details)),
+                array_fill(0, $details, 'value'),
+            ),
+        ]);
+
+        // act
+        $boxes = $this->render($receipt, ['payment-receipt__notes-label', 'payment-receipt__notes-text']);
+
+        // assert
+        $this->assertNotEmpty($boxes['payment-receipt__notes-text']);
+        $this->assertSame(
+            $boxes['payment-receipt__notes-text'][0]['page'],
+            $boxes['payment-receipt__notes-label'][0]['page'] ?? null,
+        );
+    }
+
     /**
      * @return array<string, array{int}>
      */
@@ -148,10 +186,10 @@ final class LayoutTest extends TestCase
     }
 
     #[Test]
-    public function a_description_longer_than_a_page_continues_on_the_next_page(): void
+    #[DataProvider('longDescriptions')]
+    public function a_description_longer_than_a_page_continues_on_the_next_page(string $description, int $rows): void
     {
         // arrange
-        $description = implode("\n", array_map(static fn (int $row): string => "Row {$row}", range(1, 80)));
         $receipt = $this->createPaymentReceipt(['lines' => [['label' => 'Balance', 'description' => $description, 'amount' => 10.29]]]);
 
         // act
@@ -159,7 +197,8 @@ final class LayoutTest extends TestCase
 
         // assert: every row is shown, above the footer
         $footers = array_column($boxes['payment-receipt__footer'], null, 'page');
-        $this->assertCount(80, $boxes['payment-receipt__lines-cell--description']);
+        $this->assertCount($rows, $boxes['payment-receipt__lines-cell--description']);
+        $this->assertGreaterThan(1, count($footers));
 
         foreach ($boxes['payment-receipt__lines-cell--description'] as $box) {
             $this->assertArrayHasKey($box['page'], $footers);
@@ -168,7 +207,20 @@ final class LayoutTest extends TestCase
     }
 
     /**
-     * Render a receipt, and get where the elements with the given classes are on the pages, in points.
+     * @return array<string, array{string, int}>
+     */
+    public static function longDescriptions(): array
+    {
+        return [
+            'many rows' => [implode("\n", array_map(static fn (int $row): string => "Row {$row}", range(1, 80))), 80],
+            'one paragraph' => [trim(str_repeat('Balance ', 750)), 13],
+            'one word' => [str_repeat('abcdefghij', 600), 12],
+        ];
+    }
+
+    /**
+     * Render a receipt, and get where the elements with the given classes are on the pages, in points. A box includes the
+     * text that runs out of its element.
      *
      * @param  list<string>  $classes
      * @return array<string, list<Box>>
@@ -182,14 +234,30 @@ final class LayoutTest extends TestCase
                 'event' => 'begin_frame',
                 'f' => function (Frame $frame, Canvas $canvas) use (&$boxes): void {
                     $node = $frame->get_node();
+                    [$left, $top, $width, $height] = $frame->get_border_box();
+
+                    // an element is drawn before its text, so the last box of a class around a text is the one it is in
+                    if ($node instanceof \DOMText) {
+                        for ($parent = $node->parentNode; $parent instanceof \DOMElement; $parent = $parent->parentNode) {
+                            foreach (array_intersect(explode(' ', $parent->getAttribute('class')), array_keys($boxes)) as $class) {
+                                $box = array_pop($boxes[$class]);
+
+                                if ($box !== null) {
+                                    $boxes[$class][] = [
+                                        ...$box,
+                                        'right' => max($box['right'], $left + $width),
+                                        'bottom' => max($box['bottom'], $top + $height),
+                                    ];
+                                }
+                            }
+                        }
+                    }
 
                     if (! $node instanceof \DOMElement) {
                         return;
                     }
 
                     foreach (array_intersect(explode(' ', $node->getAttribute('class')), array_keys($boxes)) as $class) {
-                        [$left, $top, $width, $height] = $frame->get_border_box();
-
                         $boxes[$class][] = [
                             'page' => $canvas->get_page_number(),
                             'left' => $left,

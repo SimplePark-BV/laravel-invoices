@@ -17,10 +17,10 @@
                 </tr>
                 {{-- a table row per row of the description, because dompdf cannot split a table row over two pages --}}
                 @if($line->getDescription() !== null)
-                    @foreach(preg_split('/\r\n|\r|\n/', $line->getDescription()) as $row)
+                    @foreach($line->getDescriptionRows() as $row)
                         <tr>
                             <td class="payment-receipt__lines-cell payment-receipt__lines-cell--description document__text">
-                                <span class="payment-receipt__lines-description">{{ trim($row) === '' ? "\u{00A0}" : $row }}</span>
+                                <span class="payment-receipt__lines-description">{{ $row === '' ? "\u{00A0}" : $row }}</span>
                             </td>
                             <td></td>
                         </tr>

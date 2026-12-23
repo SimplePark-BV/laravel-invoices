@@ -26,6 +26,37 @@ final class PaymentReceiptLineTest extends TestCase
         $this->assertSame(-29, $line->getAmountCents());
     }
 
+    /**
+     * @param  list<string>  $rows
+     */
+    #[Test]
+    #[DataProvider('descriptions')]
+    public function get_description_rows_splits_the_description(?string $description, array $rows): void
+    {
+        // arrange
+        $line = $this->createPaymentReceiptLine(['description' => $description]);
+
+        // act & assert
+        $this->assertSame($rows, $line->getDescriptionRows());
+    }
+
+    /**
+     * @return array<string, array{string|null, list<string>}>
+     */
+    public static function descriptions(): array
+    {
+        $sentence = trim(str_repeat('één ', 124)).'!'; // 496 characters
+
+        return [
+            'no description' => [null, []],
+            'one row' => ['On your invoice', ['On your invoice']],
+            'line breaks' => ["First\r\nSecond\n\n Fourth", ['First', 'Second', '', 'Fourth']],
+            'a paragraph of the maximum length' => ["{$sentence} één", ["{$sentence} één"]],
+            'a paragraph above the maximum length' => ["{$sentence} drie vier", [$sentence, 'drie vier']],
+            'a word above the maximum length' => ['Zie '.str_repeat('é', 550), ['Zie', str_repeat('é', 500), str_repeat('é', 50)]],
+        ];
+    }
+
     #[Test]
     public function make_rejects_unknown_keys(): void
     {

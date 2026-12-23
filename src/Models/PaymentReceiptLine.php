@@ -18,6 +18,12 @@ final class PaymentReceiptLine
 {
     use CanFillFromArray;
 
+    /**
+     * The most characters a row of the description has. A row moves to the next page as a whole, so this is well below
+     * what fits on a page.
+     */
+    private const DESCRIPTION_ROW_LENGTH = 500;
+
     private ?string $label = null;
 
     private ?string $description = null;
@@ -70,6 +76,31 @@ final class PaymentReceiptLine
     public function getDescription(): ?string
     {
         return $this->description;
+    }
+
+    /**
+     * Get the description in rows that each fit on a page: one per line break, with a very long paragraph split between
+     * its words.
+     *
+     * @return list<string>
+     */
+    public function getDescriptionRows(): array
+    {
+        if ($this->description === null) {
+            return [];
+        }
+
+        // as many whole words as fit, or a part of a word that is longer than a row
+        $pattern = sprintf('/\S.{0,%d}(?<!\s)(?!\S)|\S{1,%d}/u', self::DESCRIPTION_ROW_LENGTH - 1, self::DESCRIPTION_ROW_LENGTH);
+        $rows = [];
+
+        foreach (preg_split('/\r\n|\r|\n/', $this->description) ?: [] as $paragraph) {
+            $isLong = mb_strlen($paragraph) > self::DESCRIPTION_ROW_LENGTH;
+
+            array_push($rows, ...($isLong && preg_match_all($pattern, $paragraph, $matches) > 0 ? $matches[0] : [trim($paragraph)]));
+        }
+
+        return $rows;
     }
 
     public function getAmount(): ?float
